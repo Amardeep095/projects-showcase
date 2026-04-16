@@ -4,10 +4,12 @@ import { asyncHandler } from '../middleware/error.middleware.js';
 function cookieOptions() {
   return {
     httpOnly: true,
-    secure: true,        // required for HTTPS (Render)
-    sameSite: 'none',    // required for Vercel → Render
+    secure: true,
+    sameSite: 'none',
     path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    // 👇 ADD THIS
+    domain: 'projects-showcase-hh4j.onrender.com',
   };
 }
 
