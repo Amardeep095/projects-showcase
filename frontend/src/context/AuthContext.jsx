@@ -7,13 +7,19 @@ export function AuthProvider({ children }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [checking, setChecking] = useState(true);
 
-  // Check cookie-based session on first load
+  // ✅ Check session (VERIFY)
   const checkAuth = useCallback(async () => {
     try {
-      await api.get('/auth/verify');
-      setIsAdmin(true);
+      const res = await api.get('/auth/verify', {
+        withCredentials: true, // 🔥 IMPORTANT
+      });
+
+      if (res.data?.authenticated) {
+        setIsAdmin(true);
+      } else {
+        setIsAdmin(false);
+      }
     } catch {
-      // 401 = not logged in, that's fine — not an error
       setIsAdmin(false);
     } finally {
       setChecking(false);
@@ -22,17 +28,25 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { checkAuth(); }, [checkAuth]);
 
+  // ✅ LOGIN
   const login = async (password) => {
-    // Throws on wrong password — let caller handle toast
-    const { data } = await api.post('/auth/login', { password });
-    if (data.success) setIsAdmin(true);
+    const { data } = await api.post('/auth/login', { password }, {
+      withCredentials: true, // 🔥 IMPORTANT
+    });
+
+    if (data.success) {
+      setIsAdmin(true);
+    }
   };
 
+  // ✅ LOGOUT
   const logout = async () => {
     try {
-      await api.post('/auth/logout');
+      await api.post('/auth/logout', {}, {
+        withCredentials: true, // 🔥 IMPORTANT
+      });
     } catch {
-      // Network failure is OK — still clear client state
+      // ignore
     } finally {
       setIsAdmin(false);
     }
