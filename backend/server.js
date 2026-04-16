@@ -17,28 +17,41 @@ const PORT = process.env.PORT || 5000;
 
 connectDB();
 
+// ─── CORS 
+// ──────────────────────────────────────────────────────────────────
 // ─── CORS ──────────────────────────────────────────────────────────────────
-// CLIENT_URL can be comma-separated: "https://a.vercel.app,https://b.vercel.app"
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+app.use((req, res, next) => {
+  console.log('👉 Origin:', req.headers.origin);
+  next();
+});
+
+const allowedOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((o) => o.trim().replace(/\/$/, ''))
   .filter(Boolean);
 
 const corsOptions = {
   origin(origin, cb) {
-    if (!origin) return cb(null, true);            // curl / Postman / same-origin
-    if (allowedOrigins.includes(origin)) return cb(null, true);
-    console.warn(`[CORS] Blocked origin: ${origin}`);
-    cb(new Error('Not allowed by CORS'));
+    if (!origin) return cb(null, true);
+
+    // ✅ Allow exact env origins
+    if (allowedOrigins.includes(origin)) {
+      return cb(null, true);
+    }
+
+    // ✅ Allow all Vercel deployments (preview + production)
+    if (origin.endsWith('.vercel.app')) {
+      return cb(null, true);
+    }
+
+    console.log('❌ CORS blocked:', origin);
+    return cb(new Error('Not allowed by CORS'));
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  optionsSuccessStatus: 204,
 };
 
 app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));               // explicit preflight handler
+app.options('*', cors(corsOptions));           // explicit preflight handler
 
 // ─── Middleware ────────────────────────────────────────────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
